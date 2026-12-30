@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {allowedExercise,eligibleFolder,sessionTarget} from '../src/library-access.js';
+const items=[{id:'one'},{id:'two'},{id:'hidden'}],folder={id:'folder',items,groupIds:['g1'],access:'selected'},session={groupId:'g1',publishedExerciseIds:['one']};
+test('one published item does not grant entire folder',()=>{assert.equal(allowedExercise(items[0],folder,['g1'],['one']),true);assert.equal(allowedExercise(items[2],folder,['g1'],['one','two']),false)});
+test('other group is denied even with exercise id',()=>{assert.equal(allowedExercise(items[0],folder,['g2'],['one']),false);assert.equal(eligibleFolder(folder,'g2'),false)});
+test('direct session link selects only attached exercise',()=>{assert.deepEqual(sessionTarget(session,[folder],'one',['g1']),{folderId:'folder',exerciseId:'one'});assert.equal(sessionTarget(session,[folder],'two',['g1']),null);assert.equal(sessionTarget(session,[folder],'one',['g2']),null)});
+test('explicit full folder grant is scoped to group',()=>{assert.equal(allowedExercise(items[2],{...folder,access:'all'},['g1'],[]),true);assert.equal(allowedExercise(items[2],{...folder,access:'all'},['g2'],[]),false)});
