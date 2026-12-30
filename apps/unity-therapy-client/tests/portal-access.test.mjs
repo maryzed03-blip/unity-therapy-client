@@ -1,0 +1,8 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {availableInterest,hasTherapy,portalMode,visibleSessions,referralFormUrl} from '../src/portal-access.js';
+import {pendingItems} from '../src/portal-home.js';
+import {seed,canReport,typeName,formatDate} from '../src/model.js';
+test('each access mode offers only missing therapies',()=>{assert.deepEqual(availableInterest('interested'),['individual','group']);assert.deepEqual(availableInterest('individual'),['group']);assert.deepEqual(availableInterest('group'),['individual']);assert.deepEqual(availableInterest('both'),[]);assert.equal(portalMode('bad'),'both');assert(!hasTherapy('interested','individual'));});
+test('interest links contain only requested type and source, not patient data',()=>{const u=new URL(referralFormUrl('group'));assert.equal(u.pathname,'/referral.html');assert.equal(u.searchParams.get('type'),'group');assert.equal(u.searchParams.get('source'),'portal');assert.deepEqual([...u.searchParams.keys()],['source','type']);assert.throws(()=>referralFormUrl('bad'));});
+test('interested user has no therapy sessions or history; completed ones always request report',()=>{const now=new Date('2026-12-30T12:00:00'),all=seed(now),histories={individual:{submitted:false},group:{submitted:false}};assert.equal(visibleSessions('interested',all).length,0);const a=visibleSessions('group',all);assert(a.every(x=>x.type==='group'));const pending=pendingItems(histories,true,a,new Map(),canReport,typeName,formatDate,false);assert(!pending.some(x=>x.id==='history-individual'));assert(pending.some(x=>x.id==='history-group'));for(const s of a.filter(canReport))assert(pending.some(x=>x.id==='report-'+s.id));});
